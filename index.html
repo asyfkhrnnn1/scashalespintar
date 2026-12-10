@@ -4650,7 +4650,6 @@ ${imageBlockHtml}` : imageBlockHtml;
 
     async function kirimServer(isi) {
       const sandi = document.getElementById('m-sandi').value;
-      if (!sandi) { showToast('Isi kata sandi terbit dulu.', 'error'); return false; }
       showToast('Mengirim ke server...', 'info');
       try {
         const r = await fetch(URL_SERVER, { method: 'POST', body: JSON.stringify({ ...isi, sandi }) });
@@ -4786,7 +4785,6 @@ ${imageBlockHtml}` : imageBlockHtml;
       try { materiGuru = JSON.parse(simpanan || document.getElementById('materi-publik').textContent); } catch (e) { materiGuru = []; }
       pasangMateri();
       if (URL_SERVER) {
-        document.getElementById('m-sandi-box').hidden = false;
         document.getElementById('materi-manual').hidden = true;
         ambilServer();
       }
