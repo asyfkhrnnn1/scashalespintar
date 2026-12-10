@@ -640,6 +640,23 @@
     <!-- VIEW 4: BANK LATIHAN & SIMULASI TRY OUT (MTK, IPA & ASPD)  -->
     <!-- ========================================================= -->
     <section id="view-latihan" class="view-section hidden space-y-5 animate-view">
+      <!-- Identitas Siswa (agar skor tercatat di guru) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="siswa-nama" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Siswa</label>
+            <input type="text" id="siswa-nama" maxlength="50" autocomplete="name" oninput="simpanIdentitas()" placeholder="Nama lengkap"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label for="siswa-kelas" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kelas</label>
+            <input type="text" id="siswa-kelas" maxlength="10" oninput="simpanIdentitas()" placeholder="Contoh: 9A"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2"><i class="fa-solid fa-circle-info"></i> Isi nama dan kelas agar skormu terkirim ke guru saat menekan &ldquo;Selesai &amp; Nilai&rdquo;.</p>
+      </div>
+
       <!-- Bar Pengaturan & Filter Latihan -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -885,6 +902,51 @@
         </div>
       </div>
 
+      <div id="guru-hasil-panel" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-ranking-star text-brand-600 mr-1.5"></i> Hasil Latihan Siswa</h3>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" data-fb-login class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Masuk dengan Google</button>
+            <span data-fb-status class="text-xs text-slate-600 break-all">Belum masuk</span>
+          </div>
+        </div>
+        <p id="hasil-pesan" class="text-xs font-semibold text-slate-500">Masuk dengan akun Google guru untuk melihat skor siswa.</p>
+        <div id="hasil-isi" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <select id="hasil-f-kelas" onchange="renderHasil()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"></select>
+            <select id="hasil-f-mapel" onchange="renderHasil()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold">
+              <option value="">Semua mapel</option>
+              <option value="Matematika">Matematika</option>
+              <option value="IPA">IPA</option>
+              <option value="Numerasi ASPD">Numerasi ASPD</option>
+              <option value="Semua">Gabungan (semua mapel)</option>
+            </select>
+            <input id="hasil-f-cari" oninput="renderHasil()" placeholder="Cari nama siswa..." class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold">
+            <button type="button" onclick="eksporHasilCSV()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-csv"></i> Ekspor CSV
+            </button>
+          </div>
+          <p id="hasil-ringkas" class="text-xs font-bold text-slate-700"></p>
+          <div class="overflow-auto max-h-[480px] rounded-xl border border-slate-200">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2 font-bold">Waktu</th>
+                  <th class="px-3 py-2 font-bold">Nama</th>
+                  <th class="px-3 py-2 font-bold">Kelas</th>
+                  <th class="px-3 py-2 font-bold">Mapel</th>
+                  <th class="px-3 py-2 font-bold">Topik</th>
+                  <th class="px-3 py-2 font-bold text-center">Skor</th>
+                  <th class="px-3 py-2 font-bold text-center">Benar/Total</th>
+                  <th class="px-3 py-2"></th>
+                </tr>
+              </thead>
+              <tbody id="hasil-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Form Tambah Soal Baru -->
         <form id="add-question-form" onsubmit="handleAddCustomQuestion(event)" class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
@@ -982,8 +1044,9 @@
         <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-col max-h-[760px]">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 class="text-base font-extrabold text-slate-900">Daftar Bank Soal (<span id="guru-total-list">50</span>)</h3>
-            <button type="button" onclick="confirmResetBankSoal()" class="text-xs font-bold text-rose-600 hover:underline">Reset Paket Bawaan</button>
+            <button type="button" onclick="confirmResetBankSoal()" class="text-xs font-bold text-rose-600 hover:underline">Reset / Unggah Paket Bawaan</button>
           </div>
+          <p id="soal-sumber" class="text-[11px] font-semibold mt-2 text-slate-500">Memuat soal dari Firebase...</p>
           <div id="guru-question-list" class="mt-4 space-y-2.5 overflow-y-auto pr-1 flex-1">
           </div>
         </div>
@@ -992,8 +1055,8 @@
       <div id="guru-materi-panel" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <h3 class="text-base font-extrabold text-slate-900">Tambah Materi ke Bank Materi</h3>
         <div class="flex flex-wrap items-center gap-3">
-          <button type="button" id="fb-login" class="px-4 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold">Masuk dengan Google</button>
-          <span id="fb-status" class="text-xs text-slate-600 break-all">Belum masuk</span>
+          <button type="button" data-fb-login class="px-4 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold">Masuk dengan Google</button>
+          <span data-fb-status class="text-xs text-slate-600 break-all">Belum masuk</span>
         </div>
         <form onsubmit="simpanMateri(event)" id="materi-form" class="space-y-3">
           <label class="block text-xs font-bold text-slate-700">Mata pelajaran
@@ -4367,6 +4430,14 @@
         showToast('Sesi latihan ini sudah dinilai. Klik tombol Ulangi untuk memulai sesi baru.', 'info');
         return;
       }
+      const idSiswa = ambilIdentitas();
+      if (!idSiswa.nama || !idSiswa.kelas) {
+        showToast('Isi nama dan kelas dulu agar skormu tercatat di guru.', 'warning');
+        const kolom = document.getElementById(idSiswa.nama ? 'siswa-kelas' : 'siswa-nama');
+        kolom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        kolom.focus();
+        return;
+      }
       const unanswered = filteredQuestions.filter(q => !isQuestionAnswered(q)).length;
       const extraMsg = unanswered > 0
         ? `Masih ada ${unanswered} soal yang belum terjawab. `
@@ -4416,6 +4487,7 @@
       renderCurrentQuestion();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast(`Penilaian selesai! Skor akhir kamu: ${score}`, 'success');
+      kirimHasil(score, correctCount, total);
     }
 
     /**
@@ -4462,7 +4534,7 @@
       }
     }
 
-    function handleAddCustomQuestion(e) {
+    async function handleAddCustomQuestion(e) {
       e.preventDefault();
       const subject = document.getElementById('new-q-subject').value;
       const topic = document.getElementById('new-q-topic').value.trim();
@@ -4524,11 +4596,16 @@ ${imageBlockHtml}` : imageBlockHtml;
         }));
       }
 
-      allQuestions.push(newQ);
-      saveQuestionsToStorage();
-      renderGuruQuestionList();
-      updateDashboardUI();
-      populateTopicFilter(document.getElementById('filter-subject').value);
+      newQ.urut = soalOnlineKosong
+        ? DEFAULT_QUESTIONS.length
+        : Math.max(-1, ...allQuestions.map(q => (typeof q.urut === 'number' ? q.urut : -1))) + 1;
+      if (JSON.stringify(newQ).length > 900000) {
+        showToast('Soal terlalu besar (biasanya karena gambar). Pakai gambar yang lebih kecil.', 'error');
+        return;
+      }
+      // Jika Firebase masih kosong, soal bawaan ikut diunggah supaya tidak hilang
+      const daftarTulis = soalOnlineKosong ? seedBawaan().concat(newQ) : [newQ];
+      if (!await kirimSoal(() => window.fb.tulisSoal(daftarTulis))) return;
 
       e.target.reset();
       clearNewQuestionImage();
@@ -4569,39 +4646,31 @@ ${imageBlockHtml}` : imageBlockHtml;
     }
 
     function deleteQuestionById(id) {
+      if (soalOnlineKosong) {
+        showToast('Soal bawaan belum ada di Firebase. Klik "Reset / Unggah Paket Bawaan" dulu.', 'warning');
+        return;
+      }
       if (allQuestions.length <= 1) {
         showToast('Minimal harus tersisa 1 soal di Bank Soal!', 'warning');
         return;
       }
       showConfirmModal({
         title: 'Hapus Soal Ini?',
-        message: 'Soal yang dihapus akan dikeluarkan dari daftar Bank Soal di browser ini.',
+        message: 'Soal akan dihapus dari Firebase dan hilang untuk semua siswa.',
         okText: 'Hapus',
-        onConfirm: () => {
-          allQuestions = allQuestions.filter(q => q.id !== id);
-          saveQuestionsToStorage();
-          renderGuruQuestionList();
-          updateDashboardUI();
-          populateTopicFilter(document.getElementById('filter-subject').value);
-          applyQuizFilter(false);
-          showToast('Soal berhasil dihapus.', 'info');
+        onConfirm: async () => {
+          if (await kirimSoal(() => window.fb.hapusSoal(id))) showToast('Soal berhasil dihapus.', 'info');
         }
       });
     }
 
     function confirmResetBankSoal() {
       showConfirmModal({
-        title: 'Reset ke Bank Soal Bawaan (MTK + IPA + ASPD)?',
-        message: 'Bank soal akan dikembalikan ke 70 soal Matematika (30 Paket A Yogya + 40 PP TKA-1 Sleman), 10 soal IPA Kelas 9, dan 10 soal Numerasi ASPD Gunungkidul (2023–2024).',
-        okText: 'Reset Bawaan',
-        onConfirm: () => {
-          allQuestions = [...DEFAULT_QUESTIONS];
-          saveQuestionsToStorage();
-          renderGuruQuestionList();
-          updateDashboardUI();
-          populateTopicFilter(document.getElementById('filter-subject').value);
-          applyQuizFilter(false);
-          showToast('Bank soal dikembalikan ke paket bawaan MTK, IPA & Numerasi ASPD.', 'success');
+        title: 'Reset / Unggah Bank Soal Bawaan ke Firebase?',
+        message: 'Seluruh soal di Firebase akan DIGANTI dengan paket bawaan: 70 soal Matematika (30 Paket A Yogya + 40 PP TKA-1 Sleman), 10 soal IPA Kelas 9, dan 10 soal Numerasi ASPD Gunungkidul (2023–2024). Soal tambahan buatanmu akan terhapus.',
+        okText: 'Ya, Ganti',
+        onConfirm: async () => {
+          if (await kirimSoal(() => window.fb.gantiSoal(seedBawaan()))) showToast('Bank soal bawaan sudah tersimpan di Firebase.', 'success');
         }
       });
     }
@@ -4628,14 +4697,21 @@ ${imageBlockHtml}` : imageBlockHtml;
           if (!Array.isArray(imported) || imported.length === 0) {
             throw new Error('Format JSON tidak valid.');
           }
-          allQuestions = imported;
-          saveQuestionsToStorage();
-          renderGuruQuestionList();
-          updateDashboardUI();
-          document.getElementById('filter-subject').value = 'all';
-          populateTopicFilter('all');
-          applyQuizFilter(false);
-          showToast(`Berhasil mengimpor ${imported.length} soal ke Bank Soal!`, 'success');
+          const daftar = imported.map((q, i) => {
+            if (!q || typeof q !== 'object' || !q.subject || !q.topic || !q.prompt) throw new Error('Soal ke-' + (i + 1) + ' tidak lengkap.');
+            return { ...q, id: String(q.id || ('imp-' + Date.now() + '-' + i)).replace(/\//g, '-'), urut: i };
+          });
+          if (new Set(daftar.map(q => q.id)).size !== daftar.length) throw new Error('ID soal ada yang kembar.');
+          showConfirmModal({
+            title: 'Impor ' + daftar.length + ' soal?',
+            message: 'Seluruh bank soal di Firebase akan DIGANTI dengan isi file ini dan berlaku untuk semua siswa.',
+            okText: 'Ya, Impor',
+            onConfirm: async () => {
+              if (!await kirimSoal(() => window.fb.gantiSoal(daftar))) return;
+              document.getElementById('filter-subject').value = 'all';
+              showToast(`Berhasil mengimpor ${daftar.length} soal ke Bank Soal!`, 'success');
+            }
+          });
         } catch (err) {
           showToast('Gagal mengimpor file JSON: pastikan struktur soal valid.', 'error');
         }
@@ -4784,10 +4860,173 @@ ${imageBlockHtml}` : imageBlockHtml;
       }
     });
   </script>
+  <script>
+    /* ===== SOAL ONLINE (Firestore) & HASIL SISWA ===== */
+    let soalOnlineKosong = false;
+    let semuaHasil = [];
+    const KUNCI_SISWA = 'tka_siswa_identitas';
+
+    const seedBawaan = () => DEFAULT_QUESTIONS.map((q, i) => ({ ...q, urut: i }));
+    const nilai = id => document.getElementById(id).value;
+
+    async function kirimSoal(aksi) {
+      if (!window.fb) { showToast('Firebase belum termuat. Cek internet lalu refresh.', 'error'); return false; }
+      try { await aksi(); return true; }
+      catch (e) {
+        showToast(e.code === 'permission-denied'
+          ? 'Ditolak: masuk dengan akun Google guru dulu (tombol "Masuk dengan Google" di panel Hasil Latihan Siswa).'
+          : 'Gagal: ' + (e.code || e.message), 'error');
+        return false;
+      }
+    }
+
+    function setSumberSoal(teks, warna) {
+      const el = document.getElementById('soal-sumber');
+      if (!el) return;
+      el.textContent = teks;
+      el.className = 'text-[11px] font-semibold mt-2 ' + warna;
+    }
+
+    function terapkanSoalOnline(list) {
+      soalOnlineKosong = list.length === 0;
+      const sumber = soalOnlineKosong
+        ? DEFAULT_QUESTIONS
+        : list.slice().sort((a, b) => (a.urut ?? 1e9) - (b.urut ?? 1e9) || String(a.id).localeCompare(String(b.id)));
+      allQuestions = sumber.map(q => ({ ...q }));
+      saveQuestionsToStorage();
+      if (soalOnlineKosong) setSumberSoal('Firebase belum berisi soal, sementara memakai soal bawaan. Klik "Reset / Unggah Paket Bawaan" untuk menyimpannya ke Firebase.', 'text-amber-700');
+      else setSumberSoal('Tersimpan di Firebase • ' + list.length + ' soal • tampil untuk semua siswa', 'text-tosca-700');
+
+      const topikSel = document.getElementById('filter-topic');
+      const topikLama = topikSel.value;
+      populateTopicFilter(document.getElementById('filter-subject').value);
+      if ([...topikSel.options].some(o => o.value === topikLama)) topikSel.value = topikLama;
+      renderGuruQuestionList();
+      updateDashboardUI();
+      // jangan ganggu siswa yang sedang mengerjakan
+      if (!isQuizSubmitted && Object.keys(userAnswers).length === 0) applyQuizFilter(false);
+    }
+
+    function soalGagal(kode) {
+      setSumberSoal('Soal online gagal dimuat (' + kode + '). Memakai salinan di perangkat ini.', 'text-rose-600');
+    }
+
+    /* --- Identitas siswa --- */
+    function ambilIdentitas() {
+      return {
+        nama: nilai('siswa-nama').trim().replace(/\s+/g, ' ').slice(0, 50),
+        kelas: nilai('siswa-kelas').trim().toUpperCase().slice(0, 10)
+      };
+    }
+    function simpanIdentitas() {
+      try { localStorage.setItem(KUNCI_SISWA, JSON.stringify({ nama: nilai('siswa-nama'), kelas: nilai('siswa-kelas') })); } catch (e) {}
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const d = JSON.parse(localStorage.getItem(KUNCI_SISWA) || '{}');
+        document.getElementById('siswa-nama').value = d.nama || '';
+        document.getElementById('siswa-kelas').value = d.kelas || '';
+      } catch (e) {}
+    });
+
+    async function kirimHasil(skor, benar, total) {
+      const { nama, kelas } = ambilIdentitas();
+      if (!nama || !kelas) { showToast('Skor belum tercatat ke guru: isi nama dan kelas, lalu ulangi sesi.', 'warning'); return; }
+      if (!window.fb) { showToast('Skor belum terkirim: Firebase belum termuat.', 'error'); return; }
+      const kosong = filteredQuestions.filter(q => !isQuestionAnswered(q)).length;
+      const mapel = nilai('filter-subject'), topik = nilai('filter-topic');
+      try {
+        await window.fb.simpanHasil({
+          nama, kelas,
+          mapel: mapel === 'all' ? 'Semua' : mapel,
+          topik: topik === 'all' ? 'Semua topik' : topik.slice(0, 100),
+          skor, benar, salah: total - benar - kosong, kosong, total,
+          timer: !!isTimerEnabled
+        });
+        showToast('Skormu sudah terkirim ke guru.', 'success');
+      } catch (e) {
+        showToast('Skor gagal terkirim: ' + (e.code || e.message), 'error');
+      }
+    }
+
+    /* --- Tampilan hasil di Mode Guru --- */
+    function tampilPesanHasil(teks) {
+      semuaHasil = [];
+      document.getElementById('hasil-pesan').textContent = teks;
+      document.getElementById('hasil-pesan').classList.remove('hidden');
+      document.getElementById('hasil-isi').classList.add('hidden');
+    }
+    function hasilBelumLogin() { tampilPesanHasil('Masuk dengan akun Google guru untuk melihat skor siswa.'); }
+    function hasilGagal(kode) {
+      tampilPesanHasil(kode === 'permission-denied'
+        ? 'Akun Google ini tidak diizinkan melihat hasil. Pakai akun guru yang ada di aturan Firestore.'
+        : 'Hasil gagal dimuat: ' + kode);
+    }
+    function terapkanHasil(list) {
+      semuaHasil = list;
+      document.getElementById('hasil-pesan').classList.add('hidden');
+      document.getElementById('hasil-isi').classList.remove('hidden');
+      const sel = document.getElementById('hasil-f-kelas');
+      const lama = sel.value;
+      const kelas = [...new Set(list.map(r => r.kelas).filter(Boolean))].sort();
+      sel.innerHTML = '<option value="">Semua kelas</option>' + kelas.map(k => `<option value="${aman(k)}">${aman(k)}</option>`).join('');
+      if (kelas.includes(lama)) sel.value = lama;
+      renderHasil();
+    }
+    const waktuHasil = r => (r.waktu && r.waktu.toDate ? r.waktu.toDate() : null);
+    function hasilTersaring() {
+      const fk = nilai('hasil-f-kelas'), fm = nilai('hasil-f-mapel'), cari = nilai('hasil-f-cari').trim().toLowerCase();
+      return semuaHasil.filter(r => (!fk || r.kelas === fk) && (!fm || r.mapel === fm) && (!cari || String(r.nama || '').toLowerCase().includes(cari)));
+    }
+    function renderHasil() {
+      const rows = hasilTersaring();
+      const siswa = new Set(rows.map(r => String(r.nama || '').toLowerCase() + '|' + r.kelas));
+      const rata = rows.length ? Math.round(rows.reduce((a, r) => a + (r.skor || 0), 0) / rows.length) : 0;
+      const maks = rows.length ? Math.max(...rows.map(r => r.skor || 0)) : 0;
+      document.getElementById('hasil-ringkas').textContent =
+        `${rows.length} pengerjaan • ${siswa.size} siswa • rata-rata ${rata} • tertinggi ${maks}`;
+      document.getElementById('hasil-tbody').innerHTML = rows.length ? rows.map(r => {
+        const w = waktuHasil(r);
+        const warna = r.skor >= 80 ? 'bg-tosca-100 text-tosca-800' : r.skor >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+        return `<tr>
+          <td class="px-3 py-2 whitespace-nowrap text-slate-500">${w ? aman(w.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })) : '...'}</td>
+          <td class="px-3 py-2 font-bold text-slate-800">${aman(r.nama)}</td>
+          <td class="px-3 py-2">${aman(r.kelas)}</td>
+          <td class="px-3 py-2">${aman(r.mapel)}</td>
+          <td class="px-3 py-2 text-slate-500">${aman(r.topik)}</td>
+          <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-md font-extrabold ${warna}">${Number(r.skor) || 0}</span></td>
+          <td class="px-3 py-2 text-center">${Number(r.benar) || 0}/${Number(r.total) || 0}</td>
+          <td class="px-3 py-2 text-right"><button type="button" onclick="hapusHasilById('${aman(r.id)}')" title="Hapus" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash-can"></i></button></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">Belum ada hasil yang cocok.</td></tr>';
+    }
+    function hapusHasilById(id) {
+      showConfirmModal({
+        title: 'Hapus hasil ini?', message: 'Catatan skor siswa ini akan dihapus dari Firebase.', okText: 'Hapus',
+        onConfirm: async () => { try { await window.fb.hapusHasil(id); } catch (e) { showToast('Gagal menghapus: ' + (e.code || e.message), 'error'); } }
+      });
+    }
+    function eksporHasilCSV() {
+      const rows = hasilTersaring();
+      if (!rows.length) return showToast('Tidak ada data untuk diekspor.', 'warning');
+      const sel = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const kepala = ['Waktu', 'Nama', 'Kelas', 'Mapel', 'Topik', 'Skor', 'Benar', 'Salah', 'Kosong', 'Total'];
+      const baris = rows.map(r => {
+        const w = waktuHasil(r);
+        return [w ? w.toLocaleString('id-ID') : '', r.nama, r.kelas, r.mapel, r.topik, r.skor, r.benar, r.salah, r.kosong, r.total].map(sel).join(',');
+      });
+      const blob = new Blob(['﻿' + [kepala.map(sel).join(',')].concat(baris).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'hasil-latihan-siswa.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+  </script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, addDoc, getDocs, writeBatch, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
     const app = initializeApp({
       apiKey: "AIzaSyDHIZCawFid2WOMEexN9QqsV4deHm_EVVc",
@@ -4799,18 +5038,72 @@ ${imageBlockHtml}` : imageBlockHtml;
     });
     const auth = getAuth(app), db = getFirestore(app);
 
+    // jalankan setelah halaman siap (fungsi tampilan ada di skrip biasa)
+    const jalan = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn();
+    const bersih = o => JSON.parse(JSON.stringify(o));
+    const potong = (arr, n) => { const h = []; for (let i = 0; i < arr.length; i += n) h.push(arr.slice(i, i + n)); return h; };
+
+    let anon = null;
+    const masukAnonim = () => (anon = signInAnonymously(auth).catch(e => { anon = null; throw e; }));
+
     window.fb = {
       simpan: data => setDoc(doc(db, 'materi', data.id), data),
-      hapus: id => deleteDoc(doc(db, 'materi', id))
+      hapus: id => deleteDoc(doc(db, 'materi', id)),
+
+      // bank soal
+      tulisSoal: async daftar => {
+        for (const bagian of potong(daftar, 50)) {
+          const b = writeBatch(db);
+          bagian.forEach(q => b.set(doc(db, 'soal', String(q.id)), bersih(q)));
+          await b.commit();
+        }
+      },
+      hapusSoal: id => deleteDoc(doc(db, 'soal', id)),
+      gantiSoal: async daftar => {
+        await window.fb.tulisSoal(daftar);
+        const baru = new Set(daftar.map(q => String(q.id)));
+        const lebih = (await getDocs(collection(db, 'soal'))).docs.filter(d => !baru.has(d.id));
+        for (const bagian of potong(lebih, 50)) {
+          const b = writeBatch(db);
+          bagian.forEach(d => b.delete(d.ref));
+          await b.commit();
+        }
+      },
+
+      // hasil siswa
+      simpanHasil: async data => {
+        if (!auth.currentUser) await (anon || masukAnonim());
+        return addDoc(collection(db, 'hasil'), { ...data, uid: auth.currentUser.uid, waktu: serverTimestamp() });
+      },
+      hapusHasil: id => deleteDoc(doc(db, 'hasil', id))
     };
 
-    const tombol = document.getElementById('fb-login');
-    tombol.onclick = () => (auth.currentUser ? signOut(auth) : signInWithPopup(auth, new GoogleAuthProvider()))
-      .catch(e => showToast('Gagal masuk: ' + e.code, 'error'));
-    onAuthStateChanged(auth, u => {
-      tombol.textContent = u ? 'Keluar' : 'Masuk dengan Google';
-      document.getElementById('fb-status').textContent = u ? 'Masuk sebagai ' + u.email : 'Belum masuk';
+    // login guru (Google) — siswa otomatis masuk anonim
+    const guruMasuk = () => auth.currentUser && !auth.currentUser.isAnonymous;
+    document.querySelectorAll('[data-fb-login]').forEach(t => {
+      t.onclick = () => (guruMasuk() ? signOut(auth) : signInWithPopup(auth, new GoogleAuthProvider()))
+        .catch(e => showToast('Gagal masuk: ' + e.code, 'error'));
     });
+
+    let hentikanHasil = null;
+    onAuthStateChanged(auth, u => {
+      const guru = !!u && !u.isAnonymous;
+      document.querySelectorAll('[data-fb-login]').forEach(t => t.textContent = guru ? 'Keluar' : 'Masuk dengan Google');
+      document.querySelectorAll('[data-fb-status]').forEach(s => s.textContent = guru ? 'Masuk sebagai ' + u.email : 'Belum masuk');
+      if (!u) masukAnonim().catch(e => console.warn('Login anonim gagal (aktifkan Anonymous di Firebase Authentication):', e.code));
+      if (hentikanHasil) { hentikanHasil(); hentikanHasil = null; }
+      if (!guru) { jalan(() => hasilBelumLogin()); return; }
+      hentikanHasil = onSnapshot(
+        query(collection(db, 'hasil'), orderBy('waktu', 'desc'), limit(1000)),
+        s => jalan(() => terapkanHasil(s.docs.map(d => ({ id: d.id, ...d.data() })))),
+        e => jalan(() => hasilGagal(e.code))
+      );
+    });
+
+    // soal terbaru otomatis tampil di semua perangkat
+    onSnapshot(collection(db, 'soal'),
+      s => jalan(() => terapkanSoalOnline(s.docs.map(d => d.data()))),
+      e => jalan(() => soalGagal(e.code)));
 
     // materi terbaru otomatis tampil di semua perangkat
     onSnapshot(collection(db, 'materi'), hasil => {
