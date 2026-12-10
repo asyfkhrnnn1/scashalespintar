@@ -991,8 +991,10 @@
 
       <div id="guru-materi-panel" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <h3 class="text-base font-extrabold text-slate-900">Tambah Materi ke Bank Materi</h3>
-        <label id="m-sandi-box" hidden class="block text-xs font-bold text-slate-700">Kata sandi terbit
-          <input id="m-sandi" type="password" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" id="fb-login" class="px-4 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold">Masuk dengan Google</button>
+          <span id="fb-status" class="text-xs text-slate-600 break-all">Belum masuk</span>
+        </div>
         <form onsubmit="simpanMateri(event)" id="materi-form" class="space-y-3">
           <label class="block text-xs font-bold text-slate-700">Mata pelajaran
             <select id="m-subject" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Matematika</option><option>IPA</option><option>Numerasi ASPD</option></select></label>
@@ -4644,28 +4646,21 @@ ${imageBlockHtml}` : imageBlockHtml;
   </script>
   <script type="application/json" id="materi-publik">[]</script>
   <script>
-    // Tempel URL Web App Google Apps Script (berakhiran /exec) di antara tanda kutip:
-    const URL_SERVER = 'https://script.google.com/macros/s/AKfycbzT1qjCQvWFwHZoYxWBHX5ihnYdmBF8hIkReY4W2ftM0-fBaJJLykfGJ1umdwdRNOCR/exec';
+    const URL_SERVER = true; // materi disimpan online (Firebase)
     const KUNCI_MATERI = 'tka_materi_guru';
 
     async function kirimServer(isi) {
-      const sandi = document.getElementById('m-sandi').value;
-      showToast('Mengirim ke server...', 'info');
+      if (!window.fb) { showToast('Firebase belum termuat. Cek internet lalu refresh.', 'error'); return false; }
+      showToast('Mengirim...', 'info');
       try {
-        const r = await fetch(URL_SERVER, { method: 'POST', body: JSON.stringify({ ...isi, sandi }) });
-        const h = await r.json();
-        if (!h.ok) { showToast(h.pesan || 'Server menolak.', 'error'); return false; }
-        materiGuru = h.materi; tulisMateri(); pasangMateri();
+        if (isi.aksi === 'hapus') await window.fb.hapus(isi.id); else await window.fb.simpan(isi.data);
         return true;
-      } catch (e) { showToast('Gagal terhubung ke server. Cek internet dan URL.', 'error'); return false; }
+      } catch (e) {
+        showToast(e.code === 'permission-denied' ? 'Ditolak: masuk dengan akun Google guru dulu.' : 'Gagal: ' + (e.code || e.message), 'error');
+        return false;
+      }
     }
 
-    async function ambilServer() {
-      try {
-        const h = await (await fetch(URL_SERVER)).json();
-        if (h.ok) { materiGuru = h.materi; tulisMateri(); pasangMateri(); }
-      } catch (e) { showToast('Materi terbaru belum bisa dimuat.', 'error'); }
-    }
     const JUMLAH_BAWAAN = STUDY_MATERIALS.length;
     let materiGuru = [], idEdit = null, gambarMateri = '';
 
@@ -4786,9 +4781,43 @@ ${imageBlockHtml}` : imageBlockHtml;
       pasangMateri();
       if (URL_SERVER) {
         document.getElementById('materi-manual').hidden = true;
-        ambilServer();
       }
     });
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyDHIZCawFid2WOMEexN9QqsV4deHm_EVVc",
+      authDomain: "tka-pintar.firebaseapp.com",
+      projectId: "tka-pintar",
+      storageBucket: "tka-pintar.firebasestorage.app",
+      messagingSenderId: "421589652994",
+      appId: "1:421589652994:web:5b129d10a64a10b8a7791b"
+    });
+    const auth = getAuth(app), db = getFirestore(app);
+
+    window.fb = {
+      simpan: data => setDoc(doc(db, 'materi', data.id), data),
+      hapus: id => deleteDoc(doc(db, 'materi', id))
+    };
+
+    const tombol = document.getElementById('fb-login');
+    tombol.onclick = () => (auth.currentUser ? signOut(auth) : signInWithPopup(auth, new GoogleAuthProvider()))
+      .catch(e => showToast('Gagal masuk: ' + e.code, 'error'));
+    onAuthStateChanged(auth, u => {
+      tombol.textContent = u ? 'Keluar' : 'Masuk dengan Google';
+      document.getElementById('fb-status').textContent = u ? 'Masuk sebagai ' + u.email : 'Belum masuk';
+    });
+
+    // materi terbaru otomatis tampil di semua perangkat
+    onSnapshot(collection(db, 'materi'), hasil => {
+      materiGuru = hasil.docs.map(d => d.data()).sort((a, b) => a.id.localeCompare(b.id));
+      tulisMateri();
+      pasangMateri();
+    }, e => showToast('Materi online gagal dimuat: ' + e.code, 'error'));
   </script>
 </body>
 </html>
